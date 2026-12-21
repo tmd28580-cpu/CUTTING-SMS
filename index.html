@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Production Report</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .card {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      color: #0f172a;
+    }
+    h2 {
+      margin: 16px 0 8px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    input:focus {
+      outline: 2px solid #16a34a;
+      background: #ffffff;
+    }
+    .total-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      font-weight: 700;
+      color: #065f46;
+      display: flex;
+      justify-content: space-between;
+    }
+    pre {
+      margin: 12px 0;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-wa {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .btn-copy {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .status {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #15803d;
+      text-align: center;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Production Report</h1>
+
+    <h2>Line Input Balance (pcs)</h2>
+    <div class="grid">
+      <div class="field"><label for="lineA">Line A</label><input id="lineA" type="number" inputmode="numeric" value="1450" /></div>
+      <div class="field"><label for="lineB">Line B</label><input id="lineB" type="number" inputmode="numeric" value="" /></div>
+      <div class="field"><label for="lineC">Line C</label><input id="lineC" type="number" inputmode="numeric" value="" /></div>
+      <div class="field"><label for="lineD">Line D</label><input id="lineD" type="number" inputmode="numeric" value="" /></div>
+      <div class="field"><label for="lineE">Line E</label><input id="lineE" type="number" inputmode="numeric" value="240" /></div>
+      <div class="field"><label for="lineF">Line F</label><input id="lineF" type="number" inputmode="numeric" value="" /></div>
+      <div class="field"><label for="lineG">Line G</label><input id="lineG" type="number" inputmode="numeric" value="" /></div>
+    </div>
+    <div class="total-box">
+      <span>Total</span>
+      <span id="totalVal">1690 pcs</span>
+    </div>
+
+    <h2>PDC (pcs)</h2>
+    <div class="field"><label for="numPdc">Numbering PDC</label><input id="numPdc" type="number" inputmode="numeric" value="4950" /></div>
+    <div class="field"><label for="bigPdc">Big part Bundle PDC</label><input id="bigPdc" type="number" inputmode="numeric" value="4750" /></div>
+    <div class="field"><label for="smallPdc">Small part Bundle PDC</label><input id="smallPdc" type="number" inputmode="numeric" value="5020" /></div>
+
+    <h2>Balance (pcs)</h2>
+    <div class="field"><label for="numBal">Number Balance</label><input id="numBal" type="number" inputmode="numeric" value="400" /></div>
+    <div class="field"><label for="bigBal">Big part Bundle Balance</label><input id="bigBal" type="number" inputmode="numeric" value="600" /></div>
+    <div class="field"><label for="smallBal">Small part Bundle Balance</label><input id="smallBal" type="number" inputmode="numeric" value="300" /></div>
+
+    <h2>Message Preview</h2>
+    <pre id="preview"></pre>
+
+    <div class="actions">
+      <button type="button" class="btn-copy" onclick="copyReport()">Copy</button>
+      <button type="button" class="btn-wa" onclick="sendWhatsApp()">WhatsApp</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const lines = ["A", "B", "C", "D", "E", "F", "G"];
+    const val = (id) => document.getElementById(id).value.trim();
+    const fmt = (v) => (v === "" ? "" : `${v} pcs`);
+
+    function buildReport() {
+      let total = 0;
+      const lineRows = lines.map((letter) => {
+        const raw = val(`line${letter}`);
+        const num = Number(raw);
+        if (raw !== "" && !Number.isNaN(num)) total += num;
+        return raw === "" ? `${letter} -` : `${letter} - ${raw} pcs`;
+      });
+
+      document.getElementById("totalVal").textContent = `${total} pcs`;
+
+      const text = [
+        "Line Input Balance:-",
+        ...lineRows,
+        `Total = ${total} pcs`,
+        "",
+        `Numbering PDC:- ${fmt(val("numPdc"))}.`,
+        `Big part Bundle PDC:- ${fmt(val("bigPdc"))}.`,
+        `Small part Bundle PDC:- ${fmt(val("smallPdc"))}.`,
+        "",
+        `Number Balance:- ${fmt(val("numBal"))}.`,
+        `Big part Bundle Balance:- ${fmt(val("bigBal"))}.`,
+        `Small part Bundle Balance:- ${fmt(val("smallBal"))}.`
+      ].join("\n");
+
+      document.getElementById("preview").textContent = text;
+      return text;
+    }
+
+    async function copyReport() {
+      const text = buildReport();
+      const status = document.getElementById("status");
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "Copied!";
+      } catch {
+        const area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        document.body.removeChild(area);
+        status.textContent = "Copied!";
+      }
+      setTimeout(() => (status.textContent = ""), 2000);
+    }
+
+    function sendWhatsApp() {
+      const text = encodeURIComponent(buildReport());
+      window.open(`https://wa.me/?text=${text}`, "_blank");
+    }
+
+    document.querySelectorAll("input").forEach((el) => {
+      el.addEventListener("input", buildReport);
+    });
+    buildReport();
+  </script>
+</body>
+</html>
